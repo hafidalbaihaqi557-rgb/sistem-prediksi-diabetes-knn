@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Prediksi Penyakit Diabetes — Algoritma K-NN</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800 font-sans antialiased">
+
+    <!-- ==================== HALAMAN LOGIN ==================== -->
+    <section id="loginView" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-800 via-teal-700 to-emerald-800 p-4">
+        <div class="max-w-4xl w-full bg-white rounded-2xl shadow-2xl overflow-hidden grid md:grid-cols-2">
+            <!-- Panel Kiri -->
+            <div class="bg-gradient-to-b from-teal-700 to-teal-900 text-white p-8 flex flex-col justify-between">
+                <div>
+                    <span class="inline-flex items-center gap-2 bg-teal-600/70 border border-teal-400/30 px-3 py-1 rounded-lg text-xs font-semibold">
+                        <span class="bg-white text-teal-800 font-bold px-1.5 rounded">+</span> Kelompok 4
+                    </span>
+                    <h1 class="text-3xl font-bold mt-6 leading-tight">Sistem Prediksi Penyakit Diabetes</h1>
+                    <p class="text-teal-100 text-sm mt-3">Klasifikasi Berbasis Algoritma K-Nearest Neighbors (K-NN) dengan Perhitungan Jarak Euclidean Distance.</p>
+                </div>
+                <div class="border-t border-teal-600 pt-4 text-xs text-teal-200 flex justify-between">
+                    <span>Kelompok 4 — RPL</span>
+                    <span>Dataset UCI Repository</span>
+                </div>
+            </div>
+
+            <!-- Panel Kanan Form Login -->
+            <div class="p-8">
+                <h2 class="text-2xl font-bold text-slate-800">Masuk ke Sistem</h2>
+                <p class="text-sm text-slate-500 mt-1">Silakan pilih hak akses dan masukkan akun Anda</p>
+
+                <!-- Tab Hak Akses -->
+                <div class="grid grid-cols-2 gap-2 bg-slate-100 p-1 rounded-xl mt-5">
+                    <button type="button" id="tabUser" onclick="pilihTabLogin('user')"
+                        class="py-2 text-sm font-semibold rounded-lg bg-white text-teal-700 shadow-sm">
+                        User / Pasien
+                    </button>
+                    <button type="button" id="tabAdmin" onclick="pilihTabLogin('admin')"
+                        class="py-2 text-sm font-semibold rounded-lg text-slate-500">
+                        Admin
+                    </button>
+                </div>
+
+                <form id="formLogin" onsubmit="prosesLogin(event)" class="mt-5 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Username / Email</label>
+                        <input type="text" id="loginUser" required placeholder="Masukkan username"
+                            class="w-full mt-1.5 px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:border-teal-600">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500">Password</label>
+                        <input type="password" id="loginPass" required placeholder="Masukkan password"
+                            class="w-full mt-1.5 px-3.5 py-2.5 border border-slate-300 rounded-xl focus:outline-none focus:border-teal-600">
+                    </div>
+                    <p id="loginError" class="text-xs text-red-600 font-semibold hidden"></p>
+
+                    <button type="submit"
+                        class="w-full bg-teal-700 hover:bg-teal-800 text-white font-semibold py-2.5 rounded-xl shadow transition">
+                        Login
+                    </button>
+                </form>
+
+                <!-- Tombol Demo Cepat -->
+                <div class="mt-5 pt-4 border-t border-slate-200">
+                    <p class="text-xs text-slate-400 mb-2">Isi cepat kredensial akun:</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="isiDemo('user')"
+                            class="text-xs py-2 px-3 rounded-lg border border-teal-200 bg-teal-50 text-teal-800 font-semibold hover:bg-teal-100">
+                            Demo User
+                        </button>
+                        <button type="button" onclick="isiDemo('admin')"
+                            class="text-xs py-2 px-3 rounded-lg border border-slate-300 bg-slate-50 text-slate-700 font-semibold hover:bg-slate-100">
+                            Demo Admin
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== WORKSPACE UTAMA ==================== -->
+    <div id="appView" class="hidden min-h-screen flex">
+        <!-- Sidebar Kiri -->
+        <aside class="w-64 bg-white border-r border-slate-200 flex flex-col justify-between no-print">
+            <div>
+                <div class="p-5 border-b border-slate-200 flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-lg">+</div>
+                    <div>
+                        <p class="font-bold text-sm text-slate-800 leading-tight">Prediksi Diabetes</p>
+                        <p class="text-xs text-teal-600 font-medium">Algoritma K-NN</p>
+                    </div>
+                </div>
+
+                <div class="px-5 pt-4">
+                    <span id="roleBadge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-md bg-teal-50 text-teal-700">
+                        USER ACCESS
+                    </span>
+                </div>
+
+                <nav id="sidebarMenu" class="p-3 space-y-1 mt-1"></nav>
+            </div>
+
+            <div class="p-4 border-t border-slate-200">
+                <div class="mb-3 px-2">
+                    <p id="userDisplayName" class="text-sm font-bold text-slate-800"></p>
+                    <p id="userDisplayRole" class="text-xs text-slate-500"></p>
+                </div>
+                <button onclick="logout()"
+                    class="w-full py-2 px-3 rounded-xl text-sm font-semibold text-red-600 bg-red-50 hover:bg-red-100 transition">
+                    Logout
+                </button>
+            </div>
+        </aside>
+
+        <!-- Konten Utama -->
+        <main class="flex-1 p-6 md:p-8 overflow-y-auto">
+
+            <!-- ========== MENU USER/PASIEN 1: DASHBOARD PASIEN ========== -->
+            <div id="page-dashboard" class="page-section hidden space-y-6">
+                <div class="bg-gradient-to-r from-teal-700 to-teal-900 text-white p-6 rounded-2xl shadow">
+                    <h2 class="text-2xl font-bold">Dashboard Pasien</h2>
+                    <p class="text-teal-100 text-sm mt-1">Input data klinis pasien dan jalankan klasifikasi risiko diabetes menggunakan K-NN.</p>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div onclick="bukaHalaman('input-pasien')" class="cursor-pointer bg-white p-5 rounded-xl border hover:border-teal-500 shadow-sm">
+                        <p class="text-xs font-bold text-teal-600 uppercase">Langkah 1</p>
+                        <h3 class="text-lg font-bold mt-1">Input Data Pasien</h3>
+                        <p class="text-xs text-slate-500 mt-1">Masukkan identitas dan parameter klinis pasien.</p>
+                    </div>
+                    <div onclick="bukaHalaman('prediksi-knn')" class="cursor-pointer bg-white p-5 rounded-xl border hover:border-teal-500 shadow-sm">
+                        <p class="text-xs font-bold text-teal-600 uppercase">Langkah 2</p>
+                        <h3 class="text-lg font-bold mt-1">Prediksi Diabetes</h3>
+                        <p class="text-xs text-slate-500 mt-1">Jalankan perhitungan jarak Euclidean Distance K-NN.</p>
+                    </div>
+                    <div onclick="bukaHalaman('riwayat-prediksi')" class="cursor-pointer bg-white p-5 rounded-xl border hover:border-teal-500 shadow-sm">
+                        <p class="text-xs font-bold text-teal-600 uppercase">Langkah 3</p>
+                        <h3 class="text-lg font-bold mt-1">Riwayat Prediksi</h3>
+                        <p class="text-xs text-slate-500 mt-1">Lihat & cetak laporan hasil prediksi sebelumnya.</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-xl border shadow-sm">
+                    <div class="flex flex-wrap justify-between items-center gap-3 mb-4">
+                        <h3 class="font-bold text-lg">Data Pasien</h3>
+                        <input type="text" id="cariPasienDash" onkeyup="renderSemua()" placeholder="Cari Nama / NIK / ID Pasien..."
+                            class="border rounded-xl px-3.5 py-2 text-sm w-64">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 border-y text-slate-600">
+                                <tr>
+                                    <th class="p-3">ID Pasien</th>
+                                    <th class="p-3">Nama Pasien</th>
+                                    <th class="p-3">Jenis Kelamin</th>
+                                    <th class="p-3">Umur</th>
+                                    <th class="p-3">Gula Darah</th>
+                                    <th class="p-3">Tekanan Darah</th>
+                                    <th class="p-3">IMT</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelPasienDash" class="divide-y"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== MENU USER/PASIEN 2: INPUT DATA PASIEN ========== -->
+            <div id="page-input-pasien" class="page-section hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Input Data Pasien</h2>
+                    <p class="text-sm text-slate-500">Masukkan identitas dan parameter klinis pasien untuk proses prediksi.</p>
+                </div>
+
+                <div id="notifSimpanPasien" class="hidden bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-3 rounded-xl text-sm font-semibold"></div>
+
+                <div class="bg-white p-6 rounded-2xl border shadow-sm max-w-3xl">
+                    <h3 class="font-bold text-teal-800 border-b pb-3 mb-4">Formulir Data Klinis Pasien</h3>
+                    <form id="formTambahPasien" onsubmit="simpanPasienBaru(event)" class="grid md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Nama Lengkap Pasien</label>
+                            <input type="text" name="nama" required placeholder="Contoh: Siti Aminah" class="w-full mt-1 border rounded-xl p-2.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">NIK (Nomor Induk Kependudukan)</label>
+                            <input type="text" name="nik" required placeholder="317501xxxxxxxxxx" class="w-full mt-1 border rounded-xl p-2.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Jenis Kelamin</label>
+                            <select name="jenisKelamin" class="w-full mt-1 border rounded-xl p-2.5">
+                                <option value="Perempuan">Perempuan</option>
+                                <option value="Laki-laki">Laki-laki</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Umur (Tahun)</label>
+                            <input type="number" name="umur" required min="1" placeholder="45" class="w-full mt-1 border rounded-xl p-2.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Kadar Gula Darah (mg/dL)</label>
+                            <input type="number" step="0.1" name="gulaDarah" required placeholder="160.0" class="w-full mt-1 border rounded-xl p-2.5">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Tekanan Darah (mmHg)</label>
+                            <input type="text" name="tekananDarah" required placeholder="140/90" class="w-full mt-1 border rounded-xl p-2.5">
+                        </div>
+                        <div class="md:col-span-2">
+                            <label class="block text-xs font-bold uppercase text-slate-500">Indeks Massa Tubuh / IMT (kg/m²)</label>
+                            <input type="number" step="0.1" name="imt" required placeholder="27.5" class="w-full mt-1 border rounded-xl p-2.5">
+                        </div>
+                        <div class="md:col-span-2 flex justify-end gap-3 pt-2">
+                            <button type="reset" class="px-5 py-2.5 rounded-xl border font-semibold text-slate-600 hover:bg-slate-50">Reset Form</button>
+                            <button type="submit" class="px-6 py-2.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-semibold">Simpan Data Pasien</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ========== MENU USER/PASIEN 3: PREDIKSI DIABETES ========== -->
+            <div id="page-prediksi-knn" class="page-section hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Prediksi Diabetes (Algoritma K-NN)</h2>
+                    <p class="text-sm text-slate-500">Pilih data pasien dan jalankan perhitungan klasifikasi Euclidean Distance.</p>
+                </div>
+
+                <div class="grid lg:grid-cols-2 gap-6">
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+                        <h3 class="font-bold text-teal-800">1. Data Pasien & Konfigurasi K-NN</h3>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Pilih Data Pasien Terdaftar</label>
+                            <select id="selectPasienPrediksi" onchange="isiPreviewPasienPrediksi()" class="w-full mt-1 border rounded-xl p-2.5 font-medium"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3 bg-slate-50 p-4 rounded-xl border text-sm">
+                            <div><span class="text-slate-500">Kadar Gula Darah:</span> <strong id="prevGula">-</strong></div>
+                            <div><span class="text-slate-500">Tekanan Darah:</span> <strong id="prevTd">-</strong></div>
+                            <div><span class="text-slate-500">Indeks Massa Tubuh:</span> <strong id="prevImt">-</strong></div>
+                            <div><span class="text-slate-500">Umur Pasien:</span> <strong id="prevUmur">-</strong></div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold uppercase text-slate-500">Nilai K (Jumlah Tetangga Terdekat)</label>
+                            <select id="nilaiK" class="w-full mt-1 border rounded-xl p-2.5">
+                                <option value="3">K = 3</option>
+                                <option value="5" selected>K = 5</option>
+                            </select>
+                        </div>
+                        <button onclick="jalankanPrediksiKNN()"
+                            class="w-full bg-teal-700 hover:bg-teal-800 text-white font-semibold py-3 rounded-xl shadow">
+                            Simpan &amp; Proses Prediksi K-NN
+                        </button>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-3">
+                        <h3 class="font-bold text-teal-800">2. Tahapan Proses K-NN</h3>
+                        <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-sm">
+                            <strong>1. Validasi Data Pasien:</strong> Memeriksa kelengkapan parameter klinis pasien.
+                        </div>
+                        <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-sm">
+                            <strong>2. Memuat Dataset Latih (D001):</strong> Mengambil data latih <code>diabetes_dataset.csv</code> (UCI Repository).
+                        </div>
+                        <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-sm">
+                            <strong>3. Hitung Euclidean Distance:</strong>
+                            <code class="block mt-1 text-xs bg-white p-2 rounded border">d(x,y) = &radic;&Sigma;(x<sub>i</sub> - y<sub>i</sub>)&sup2;</code>
+                        </div>
+                        <div class="p-3 rounded-xl bg-teal-50 border border-teal-200 text-sm">
+                            <strong>4. Klasifikasi Mayoritas Kelas:</strong> Menentukan status Positif/Negatif berdasarkan K tetangga terdekat.
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border shadow-sm">
+                    <div class="flex flex-wrap justify-between items-center gap-3 border-b pb-4 mb-4">
+                        <div>
+                            <h3 class="font-bold text-lg text-teal-800">Hasil Prediksi &amp; Pratinjau Laporan (Format A4 Siap Cetak)</h3>
+                            <p id="metaHasilPrediksi" class="text-xs text-slate-500">ID Prediksi: PR001 | Tanggal: 2025-09-10</p>
+                        </div>
+                        <button onclick="window.print()" class="no-print bg-slate-800 hover:bg-slate-900 text-white text-sm font-semibold px-4 py-2.5 rounded-xl">
+                            Cetak Hasil Prediksi (PDF)
+                        </button>
+                    </div>
+                    <div class="grid md:grid-cols-3 gap-6 items-center">
+                        <div class="p-5 rounded-xl bg-slate-50 border text-center">
+                            <p class="text-xs uppercase font-bold text-slate-500">Status Diagnosis K-NN</p>
+                            <p id="badgeHasilPrediksi" class="inline-block mt-2 px-5 py-1.5 rounded-full text-lg font-extrabold bg-red-100 text-red-700">POSITIF</p>
+                            <p id="probHasilPrediksi" class="text-sm font-bold mt-2">Probabilitas: 0.87 (87%)</p>
+                        </div>
+                        <div class="md:col-span-2 text-sm space-y-1.5">
+                            <p><strong>Pasien:</strong> <span id="lapNamaPasien">P001 - Siti Aminah</span></p>
+                            <p><strong>Parameter Pemeriksaan:</strong> <span id="lapParamPasien">Gula Darah 160.0 mg/dL | TD 140/90 mmHg | IMT 27.5 kg/m²</span></p>
+                            <p><strong>Catatan Klinis:</strong> <span id="lapCatatanPasien">Risiko tinggi berdasarkan klasifikasi tetangga terdekat pada dataset latih.</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== MENU USER/PASIEN 4: RIWAYAT PREDIKSI ========== -->
+            <div id="page-riwayat-prediksi" class="page-section hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Riwayat Prediksi</h2>
+                    <p class="text-sm text-slate-500">Daftar rekam jejak prediksi diabetes yang pernah dilakukan pengguna.</p>
+                </div>
+
+                <div class="grid lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-white p-6 rounded-2xl border shadow-sm">
+                        <table class="w-full text-sm text-left">
+                            <thead class="bg-slate-50 border-y">
+                                <tr>
+                                    <th class="p-3">Riwayat</th>
+                                    <th class="p-3">ID Pasien</th>
+                                    <th class="p-3">Tanggal</th>
+                                    <th class="p-3">Hasil</th>
+                                    <th class="p-3">Probabilitas</th>
+                                    <th class="p-3">Aksi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tabelRiwayat" class="divide-y"></tbody>
+                        </table>
+                    </div>
+
+                    <div class="bg-white p-6 rounded-2xl border shadow-sm space-y-4">
+                        <h3 class="font-bold text-teal-800 border-b pb-2">Detail Riwayat Pemeriksaan</h3>
+                        <div id="detailRiwayatBox" class="text-sm space-y-2 text-slate-600">
+                            <p>Pilih salah satu riwayat pada tabel untuk melihat detail.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== MENU ADMIN 1: KELOLA DATA PASIEN ========== -->
+            <div id="page-admin-pasien" class="page-section hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Kelola Data Pasien</h2>
+                    <p class="text-sm text-slate-500">Manajemen master data pasien (Tambah, Ubah, Hapus).</p>
+                </div>
+
+                <div class="bg-white p-5 rounded-2xl border shadow-sm">
+                    <h3 id="judulFormAdminPasien" class="font-bold text-sm text-teal-800 mb-3">+ Tambah / Ubah Data Pasien</h3>
+                    <form onsubmit="simpanAdminPasien(event)" class="grid md:grid-cols-4 gap-3 text-sm">
+                        <input type="hidden" id="adminEditIdPasien">
+                        <input type="text" id="adminNamaPasien" required placeholder="Nama Pasien" class="border rounded-xl p-2">
+                        <input type="text" id="adminNikPasien" required placeholder="NIK" class="border rounded-xl p-2">
+                        <select id="adminJkPasien" class="border rounded-xl p-2">
+                            <option value="Perempuan">Perempuan</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                        </select>
+                        <input type="number" id="adminUmurPasien" required placeholder="Umur" class="border rounded-xl p-2">
+                        <input type="number" step="0.1" id="adminGulaPasien" required placeholder="Gula Darah" class="border rounded-xl p-2">
+                        <input type="text" id="adminTdPasien" required placeholder="Tekanan Darah (120/80)" class="border rounded-xl p-2">
+                        <input type="number" step="0.1" id="adminImtPasien" required placeholder="IMT (24.5)" class="border rounded-xl p-2">
+                        <div class="flex gap-2">
+                            <button type="submit" class="flex-1 bg-teal-700 text-white font-semibold rounded-xl py-2">Simpan</button>
+                            <button type="button" onclick="resetFormAdminPasien()" class="px-3 border rounded-xl">Batal</button>
+                        </div>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border shadow-sm overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 border-y">
+                            <tr>
+                                <th class="p-3">ID Pasien</th>
+                                <th class="p-3">Nama Pasien</th>
+                                <th class="p-3">Jenis Kelamin</th>
+                                <th class="p-3">Umur</th>
+                                <th class="p-3">Gula Darah</th>
+                                <th class="p-3">Tekanan Darah</th>
+                                <th class="p-3">IMT</th>
+                                <th class="p-3">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelAdminPasien" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========== MENU ADMIN 2: KELOLA AKUN USER (BUAT AKUN LOGIN USER) ========== -->
+            <div id="page-admin-akun" class="page-section hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Kelola Akun User / Pasien</h2>
+                    <p class="text-sm text-slate-500">Buat akun baru agar User / Pasien dapat login ke dalam sistem.</p>
+                </div>
+
+                <div id="notifAkunUser" class="hidden px-4 py-3 rounded-xl text-sm font-semibold"></div>
+
+                <div class="bg-white p-5 rounded-2xl border shadow-sm max-w-3xl">
+                    <h3 class="font-bold text-sm text-teal-800 mb-3">+ Buat Akun User Baru</h3>
+                    <form onsubmit="buatAkunUserBaru(event)" class="grid md:grid-cols-4 gap-3 text-sm">
+                        <input type="text" id="akunNamaBaru" required placeholder="Nama Lengkap User" class="border rounded-xl p-2.5">
+                        <input type="text" id="akunUsernameBaru" required placeholder="Username Login" class="border rounded-xl p-2.5">
+                        <input type="text" id="akunPasswordBaru" required placeholder="Password Login" class="border rounded-xl p-2.5">
+                        <button type="submit" class="bg-teal-700 hover:bg-teal-800 text-white font-semibold rounded-xl py-2.5">
+                            + Buat Akun
+                        </button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border shadow-sm overflow-x-auto max-w-3xl">
+                    <h3 class="font-bold mb-3">Daftar Akun User Aktif</h3>
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 border-y">
+                            <tr>
+                                <th class="p-3">ID User</th>
+                                <th class="p-3">Nama Lengkap</th>
+                                <th class="p-3">Username</th>
+                                <th class="p-3">Hak Akses</th>
+                                <th class="p-3">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelAkunUser" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========== MENU ADMIN 3: KELOLA DATASET K-NN ========== -->
+            <div id="page-admin-dataset" class="page-section hidden space-y-6">
+                <div>
+                    <h2 class="text-2xl font-bold">Kelola Dataset K-NN</h2>
+                    <p class="text-sm text-slate-500">Dataset data latih untuk perhitungan jarak Euclidean Distance.</p>
+                </div>
+
+                <div id="infoDatasetBox" class="grid grid-cols-2 md:grid-cols-5 gap-3 bg-white p-5 rounded-2xl border shadow-sm text-sm"></div>
+
+                <div class="bg-white p-5 rounded-2xl border shadow-sm">
+                    <h3 class="font-bold text-sm text-teal-800 mb-3">+ Tambah Data Latih Baru</h3>
+                    <form onsubmit="tambahDatasetRecord(event)" class="grid grid-cols-2 md:grid-cols-6 gap-3 text-sm">
+                        <input type="number" step="0.1" id="dsGula" required placeholder="Gula Darah" class="border rounded-xl p-2">
+                        <input type="number" id="dsTd" required placeholder="Tekanan Darah" class="border rounded-xl p-2">
+                        <input type="number" step="0.1" id="dsImt" required placeholder="IMT (BMI)" class="border rounded-xl p-2">
+                        <input type="number" id="dsUmur" required placeholder="Umur" class="border rounded-xl p-2">
+                        <select id="dsKelas" class="border rounded-xl p-2">
+                            <option value="1">1 (Positif)</option>
+                            <option value="0">0 (Negatif)</option>
+                        </select>
+                        <button type="submit" class="bg-teal-700 text-white font-semibold rounded-xl py-2">+ Tambah</button>
+                    </form>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border shadow-sm overflow-x-auto">
+                    <h3 class="font-bold mb-3">Isi Data Latih (Training Dataset)</h3>
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 border-y">
+                            <tr>
+                                <th class="p-3">Record</th>
+                                <th class="p-3">Gula Darah</th>
+                                <th class="p-3">Tekanan Darah</th>
+                                <th class="p-3">IMT (BMI)</th>
+                                <th class="p-3">Umur</th>
+                                <th class="p-3">Kelas Diagnosis</th>
+                                <th class="p-3">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelDataset" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ========== MENU ADMIN 4: LAPORAN HASIL PREDIKSI ========== -->
+            <div id="page-admin-laporan" class="page-section hidden space-y-6">
+                <div class="flex flex-wrap justify-between items-center gap-3">
+                    <div>
+                        <h2 class="text-2xl font-bold">Laporan Hasil Prediksi</h2>
+                        <p id="metaLaporanAdmin" class="text-sm text-slate-500">ID Laporan: L001 | Periode: Agustus 2025</p>
+                    </div>
+                    <button onclick="window.print()" class="no-print bg-teal-700 hover:bg-teal-800 text-white font-semibold px-5 py-2.5 rounded-xl">
+                        Cetak Laporan PDF
+                    </button>
+                </div>
+
+                <div class="grid md:grid-cols-3 gap-4">
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm">
+                        <p class="text-xs font-bold text-slate-400 uppercase">Total Data Prediksi</p>
+                        <p id="kpiTotal" class="text-3xl font-extrabold text-slate-800 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm">
+                        <p class="text-xs font-bold text-red-500 uppercase">Jumlah Prediksi Positif</p>
+                        <p id="kpiPositif" class="text-3xl font-extrabold text-red-600 mt-1">0</p>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border shadow-sm">
+                        <p class="text-xs font-bold text-emerald-600 uppercase">Jumlah Prediksi Negatif</p>
+                        <p id="kpiNegatif" class="text-3xl font-extrabold text-emerald-600 mt-1">0</p>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl border shadow-sm overflow-x-auto">
+                    <h3 class="font-bold mb-3">Rekapitulasi Seluruh Hasil Prediksi</h3>
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-50 border-y">
+                            <tr>
+                                <th class="p-3">ID Prediksi</th>
+                                <th class="p-3">ID Pasien</th>
+                                <th class="p-3">Nama Pasien</th>
+                                <th class="p-3">Tanggal</th>
+                                <th class="p-3">Hasil</th>
+                                <th class="p-3">Probabilitas</th>
+                                <th class="p-3">Catatan</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tabelLaporanAdmin" class="divide-y"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        let authToken = null;
+        let currentRole = null;
+        let appState = null;
+
+        function pilihTabLogin(role) {
+            const tabUser = document.getElementById('tabUser');
+            const tabAdmin = document.getElementById('tabAdmin');
+            if (role === 'user') {
+                tabUser.className = 'py-2 text-sm font-semibold rounded-lg bg-white text-teal-700 shadow-sm';
+                tabAdmin.className = 'py-2 text-sm font-semibold rounded-lg text-slate-500';
+            } else {
+                tabAdmin.className = 'py-2 text-sm font-semibold rounded-lg bg-white text-teal-700 shadow-sm';
+                tabUser.className = 'py-2 text-sm font-semibold rounded-lg text-slate-500';
+            }
+        }
+
+        function isiDemo(role) {
+            pilihTabLogin(role);
+            if (role === 'admin') {
+                document.getElementById('loginUser').value = 'admin';
+                document.getElementById('loginPass').value = 'admin123';
+            } else {
+                document.getElementById('loginUser').value = 'user';
+                document.getElementById('loginPass').value = 'user123';
+            }
+        }
+
+        async function prosesLogin(e) {
+            e.preventDefault();
+            const body = new URLSearchParams({
+                username: document.getElementById('loginUser').value,
+                password: document.getElementById('loginPass').value
+            });
+            const res = await fetch('/api/login', { method: 'POST', body });
+            const data = await res.json();
+
+            if (!data.ok) {
+                const err = document.getElementById('loginError');
+                err.textContent = data.message;
+                err.classList.remove('hidden');
+                return;
+            }
+
+            authToken = data.token;
+            currentRole = data.role;
+            document.getElementById('loginError').classList.add('hidden');
+            document.getElementById('loginView').classList.add('hidden');
+            document.getElementById('appView').classList.remove('hidden');
+
+            document.getElementById('userDisplayName').textContent = data.nama;
+            document.getElementById('userDisplayRole').textContent = data.role === 'admin' ? 'Administrator' : 'User / Pasien';
+            document.getElementById('roleBadge').textContent = data.role === 'admin' ? 'ADMIN ACCESS' : 'USER / PASIEN ACCESS';
+
+            bangunMenuSidebar();
+            await muatData();
+            bukaHalaman(currentRole === 'admin' ? 'admin-pasien' : 'dashboard');
+        }
+
+        function logout() {
+            authToken = null;
+            currentRole = null;
+            document.getElementById('appView').classList.add('hidden');
+            document.getElementById('loginView').classList.remove('hidden');
+            document.getElementById('formLogin').reset();
+        }
+
+        function bangunMenuSidebar() {
+            const nav = document.getElementById('sidebarMenu');
+            const menus = currentRole === 'admin'
+                ? [
+                    { id: 'admin-pasien', label: 'Kelola Data Pasien' },
+                    { id: 'admin-akun', label: 'Kelola Akun User' },
+                    { id: 'admin-dataset', label: 'Kelola Dataset K-NN' },
+                    { id: 'admin-laporan', label: 'Laporan Hasil Prediksi' }
+                  ]
+                : [
+                    { id: 'dashboard', label: 'Dashboard' },
+                    { id: 'input-pasien', label: 'Input Data Pasien' },
+                    { id: 'prediksi-knn', label: 'Prediksi Diabetes' },
+                    { id: 'riwayat-prediksi', label: 'Riwayat Prediksi' }
+                  ];
+
+            nav.innerHTML = menus.map(m => `
+                <button onclick="bukaHalaman('${m.id}')" id="nav-${m.id}"
+                    class="w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition">
+                    ${m.label}
+                </button>
+            `).join('');
+        }
+
+        function bukaHalaman(pageId) {
+            if (currentRole === 'admin' && !pageId.startsWith('admin-')) return;
+            if (currentRole === 'user' && pageId.startsWith('admin-')) return;
+
+            document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+            const target = document.getElementById('page-' + pageId);
+            if (target) target.classList.remove('hidden');
+
+            document.querySelectorAll('#sidebarMenu button').forEach(btn => {
+                btn.className = 'w-full text-left px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition';
+            });
+            const activeBtn = document.getElementById('nav-' + pageId);
+            if (activeBtn) {
+                activeBtn.className = 'w-full text-left px-4 py-2.5 rounded-xl text-sm font-bold bg-teal-700 text-white shadow-sm';
+            }
+        }
+
+        async function muatData() {
+            const res = await fetch('/api/data', { headers: { 'X-Auth-Token': authToken } });
+            appState = await res.json();
+            renderSemua();
+        }
+
+        function renderSemua() {
+            if (!appState) return;
+
+            // 1. Render tabel pasien dashboard (User/Pasien)
+            const keyword = (document.getElementById('cariPasienDash')?.value || '').toLowerCase();
+            const filteredPasien = appState.pasien.filter(p =>
+                p.nama.toLowerCase().includes(keyword) || p.id.toLowerCase().includes(keyword) || p.nik.includes(keyword)
+            );
+            document.getElementById('tabelPasienDash').innerHTML = filteredPasien.map(p => `
+                <tr>
+                    <td class="p-3 font-bold text-teal-700">${p.id}</td>
+                    <td class="p-3 font-medium">${p.nama}</td>
+                    <td class="p-3">${p.jk}</td>
+                    <td class="p-3">${p.umur} th</td>
+                    <td class="p-3">${p.gula} mg/dL</td>
+                    <td class="p-3">${p.td}</td>
+                    <td class="p-3">${p.imt}</td>
+                </tr>
+            `).join('');
+
+            // 2. Dropdown pasien di halaman Prediksi K-NN
+            const sel = document.getElementById('selectPasienPrediksi');
+            sel.innerHTML = appState.pasien.map(p =>
+                `<option value="${p.id}">${p.id} - ${p.nama} (${p.jk}, ${p.umur} Tahun)</option>`
+            ).join('');
+            isiPreviewPasienPrediksi();
+
+            // 3. Render Riwayat Prediksi (User/Pasien)
+            document.getElementById('tabelRiwayat').innerHTML = appState.riwayat.map(r => `
+                <tr>
+                    <td class="p-3 font-bold">${r.id}</td>
+                    <td class="p-3">${r.idPasien}</td>
+                    <td class="p-3">${r.tanggal}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${r.hasil === 'Positif' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${r.hasil}</span>
+                    </td>
+                    <td class="p-3">${r.prob}</td>
+                    <td class="p-3 space-x-2">
+                        <button onclick="lihatDetailRiwayat('${r.id}')" class="text-teal-700 font-semibold hover:underline">Detail</button>
+                        <button onclick="hapusRiwayat('${r.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 4. Render Admin: Kelola Data Pasien
+            document.getElementById('tabelAdminPasien').innerHTML = appState.pasien.map(p => `
+                <tr>
+                    <td class="p-3 font-bold text-teal-700">${p.id}</td>
+                    <td class="p-3 font-medium">${p.nama}</td>
+                    <td class="p-3">${p.jk}</td>
+                    <td class="p-3">${p.umur}</td>
+                    <td class="p-3">${p.gula}</td>
+                    <td class="p-3">${p.td}</td>
+                    <td class="p-3">${p.imt}</td>
+                    <td class="p-3 space-x-2">
+                        <button onclick="editAdminPasien('${p.id}')" class="text-amber-600 font-semibold hover:underline">Ubah</button>
+                        <button onclick="hapusAdminPasien('${p.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 5. Render Admin: Kelola Akun User
+            document.getElementById('tabelAkunUser').innerHTML = appState.users.map(u => `
+                <tr>
+                    <td class="p-3 font-bold text-teal-700">${u.id}</td>
+                    <td class="p-3 font-medium">${u.nama}</td>
+                    <td class="p-3 font-mono">${u.username}</td>
+                    <td class="p-3"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-700">User / Pasien</span></td>
+                    <td class="p-3">
+                        <button onclick="hapusAkunUser('${u.id}')" class="text-red-600 font-semibold hover:underline">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 6. Render Admin: Dataset K-NN
+            const ds = appState.dataset;
+            document.getElementById('infoDatasetBox').innerHTML = `
+                <div><span class="text-xs text-slate-400 block">ID Dataset</span><strong>${ds.id}</strong></div>
+                <div><span class="text-xs text-slate-400 block">Nama File</span><strong>${ds.namaFile}</strong></div>
+                <div><span class="text-xs text-slate-400 block">Sumber</span><strong>${ds.sumber}</strong></div>
+                <div><span class="text-xs text-slate-400 block">Jumlah Data</span><strong>${ds.jumlahData} Record</strong></div>
+                <div><span class="text-xs text-slate-400 block">Tanggal Update</span><strong>${ds.tanggalUpdate}</strong></div>
+            `;
+            document.getElementById('tabelDataset').innerHTML = ds.records.map((rec, idx) => `
+                <tr>
+                    <td class="p-3 font-bold">#00${idx + 1}</td>
+                    <td class="p-3">${rec[0]}</td>
+                    <td class="p-3">${rec[1]}</td>
+                    <td class="p-3">${rec[2]}</td>
+                    <td class="p-3">${rec[3]}</td>
+                    <td class="p-3">
+                        <span class="px-2.5 py-1 rounded-full text-xs font-bold ${rec[4] === 1 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">
+                            ${rec[4] === 1 ? '1 (Positif)' : '0 (Negatif)'}
+                        </span>
+                    </td>
+                    <td class="p-3">
+                        <button onclick="hapusDatasetRecord(${idx})" class="text-red-600 font-semibold hover:underline">Hapus</button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // 7. Render Admin: Laporan Hasil Prediksi
+            const lap = appState.laporan;
+            document.getElementById('metaLaporanAdmin').textContent = `ID Laporan: ${lap.id} | Periode: ${lap.periode} | Generate: ${lap.tanggal}`;
+            document.getElementById('kpiTotal').textContent = `${lap.total} Pasien`;
+            document.getElementById('kpiPositif').textContent = `${lap.positif} (${lap.total ? Math.round((lap.positif / lap.total) * 100) : 0}%)`;
+            document.getElementById('kpiNegatif').textContent = `${lap.negatif} (${lap.total ? Math.round((lap.negatif / lap.total) * 100) : 0}%)`;
+
+            document.getElementById('tabelLaporanAdmin').innerHTML = appState.prediksi.map(pr => {
+                const pas = appState.pasien.find(x => x.id === pr.idPasien);
+                return `
+                    <tr>
+                        <td class="p-3 font-bold">${pr.id}</td>
+                        <td class="p-3">${pr.idPasien}</td>
+                        <td class="p-3 font-medium">${pas ? pas.nama : '-'}</td>
+                        <td class="p-3">${pr.tanggal}</td>
+                        <td class="p-3">
+                            <span class="px-2.5 py-1 rounded-full text-xs font-bold ${pr.hasil === 'Positif' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}">${pr.hasil}</span>
+                        </td>
+                        <td class="p-3">${pr.prob}</td>
+                        <td class="p-3">${pr.catatan}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function isiPreviewPasienPrediksi() {
+            const id = document.getElementById('selectPasienPrediksi').value;
+            const p = appState.pasien.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('prevGula').textContent = `${p.gula} mg/dL`;
+            document.getElementById('prevTd').textContent = `${p.td} mmHg`;
+            document.getElementById('prevImt').textContent = `${p.imt} kg/m²`;
+            document.getElementById('prevUmur').textContent = `${p.umur} Tahun`;
+        }
+
+        async function simpanPasienBaru(e) {
+            e.preventDefault();
+            const fd = new FormData(e.target);
+            const body = new URLSearchParams(fd);
+            body.append('aksi', 'tambah');
+
+            const res = await fetch('/api/pasien', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body
+            });
+            const data = await res.json();
+            if (data.ok) {
+                const notif = document.getElementById('notifSimpanPasien');
+                notif.textContent = `Data Berhasil Tersimpan! ID Pasien: ${data.idPasien}`;
+                notif.classList.remove('hidden');
+                e.target.reset();
+                await muatData();
+            }
+        }
+
+        async function jalankanPrediksiKNN() {
+            const idPasien = document.getElementById('selectPasienPrediksi').value;
+            const nilaiK = document.getElementById('nilaiK').value;
+            const body = new URLSearchParams({ idPasien, nilaiK });
+
+            const res = await fetch('/api/prediksi', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body
+            });
+            const data = await res.json();
+            if (data.ok) {
+                const p = appState.pasien.find(x => x.id === idPasien);
+                document.getElementById('metaHasilPrediksi').textContent = `ID Prediksi: ${data.idPrediksi} | Tanggal: ${new Date().toISOString().slice(0, 10)}`;
+                const badge = document.getElementById('badgeHasilPrediksi');
+                badge.textContent = data.hasil.toUpperCase();
+                badge.className = `inline-block mt-2 px-5 py-1.5 rounded-full text-lg font-extrabold ${data.hasil === 'Positif' ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'}`;
+                document.getElementById('probHasilPrediksi').textContent = `Probabilitas: ${data.probabilitas} (${Math.round(data.probabilitas * 100)}%)`;
+                document.getElementById('lapNamaPasien').textContent = `${p.id} - ${p.nama}`;
+                document.getElementById('lapParamPasien').textContent = `Gula Darah ${p.gula} mg/dL | TD ${p.td} mmHg | IMT ${p.imt} kg/m²`;
+                document.getElementById('lapCatatanPasien').textContent = `${data.catatan} berdasarkan klasifikasi K=${nilaiK} tetangga terdekat.`;
+                await muatData();
+            }
+        }
+
+        function lihatDetailRiwayat(idRiwayat) {
+            const r = appState.riwayat.find(x => x.id === idRiwayat);
+            const p = appState.pasien.find(x => x.id === r.idPasien);
+            document.getElementById('detailRiwayatBox').innerHTML = `
+                <p><strong>ID Riwayat:</strong> ${r.id}</p>
+                <p><strong>ID / Nama Pasien:</strong> ${r.idPasien} - ${p ? p.nama : '-'}</p>
+                <p><strong>Tanggal Pemeriksaan:</strong> ${r.tanggal}</p>
+                <p><strong>Hasil Prediksi:</strong> ${r.hasil}</p>
+                <p><strong>Probabilitas K-NN:</strong> ${r.prob} (${Math.round(r.prob * 100)}%)</p>
+                ${p ? `<p><strong>Gula Darah / TD / IMT:</strong> ${p.gula} | ${p.td} | ${p.imt}</p>` : ''}
+                <button onclick="window.print()" class="mt-3 w-full bg-teal-700 text-white font-semibold py-2 rounded-xl">Cetak Laporan (PDF)</button>
+            `;
+        }
+
+        async function hapusRiwayat(idRiwayat) {
+            if (!confirm('Hapus data riwayat prediksi ini?')) return;
+            await fetch('/api/riwayat/hapus', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body: new URLSearchParams({ idRiwayat })
+            });
+            await muatData();
+        }
+
+        function editAdminPasien(id) {
+            const p = appState.pasien.find(x => x.id === id);
+            if (!p) return;
+            document.getElementById('judulFormAdminPasien').textContent = `Ubah Data Pasien (${p.id})`;
+            document.getElementById('adminEditIdPasien').value = p.id;
+            document.getElementById('adminNamaPasien').value = p.nama;
+            document.getElementById('adminNikPasien').value = p.nik;
+            document.getElementById('adminJkPasien').value = p.jk;
+            document.getElementById('adminUmurPasien').value = p.umur;
+            document.getElementById('adminGulaPasien').value = p.gula;
+            document.getElementById('adminTdPasien').value = p.td;
+            document.getElementById('adminImtPasien').value = p.imt;
+        }
+
+        function resetFormAdminPasien() {
+            document.getElementById('judulFormAdminPasien').textContent = '+ Tambah / Ubah Data Pasien';
+            document.getElementById('adminEditIdPasien').value = '';
+            document.getElementById('adminNamaPasien').value = '';
+            document.getElementById('adminNikPasien').value = '';
+            document.getElementById('adminUmurPasien').value = '';
+            document.getElementById('adminGulaPasien').value = '';
+            document.getElementById('adminTdPasien').value = '';
+            document.getElementById('adminImtPasien').value = '';
+        }
+
+        async function simpanAdminPasien(e) {
+            e.preventDefault();
+            const idEdit = document.getElementById('adminEditIdPasien').value;
+            const body = new URLSearchParams({
+                aksi: idEdit ? 'ubah' : 'tambah',
+                idPasien: idEdit,
+                nama: document.getElementById('adminNamaPasien').value,
+                nik: document.getElementById('adminNikPasien').value,
+                jenisKelamin: document.getElementById('adminJkPasien').value,
+                umur: document.getElementById('adminUmurPasien').value,
+                gulaDarah: document.getElementById('adminGulaPasien').value,
+                tekananDarah: document.getElementById('adminTdPasien').value,
+                imt: document.getElementById('adminImtPasien').value
+            });
+            await fetch('/api/pasien', { method: 'POST', headers: { 'X-Auth-Token': authToken }, body });
+            resetFormAdminPasien();
+            await muatData();
+        }
+
+        async function hapusAdminPasien(idPasien) {
+            if (!confirm('Hapus data pasien ini?')) return;
+            await fetch('/api/pasien', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body: new URLSearchParams({ aksi: 'hapus', idPasien })
+            });
+            await muatData();
+        }
+
+        async function buatAkunUserBaru(e) {
+            e.preventDefault();
+            const body = new URLSearchParams({
+                aksi: 'tambah',
+                nama: document.getElementById('akunNamaBaru').value,
+                username: document.getElementById('akunUsernameBaru').value,
+                password: document.getElementById('akunPasswordBaru').value
+            });
+            const res = await fetch('/api/akun-user', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body
+            });
+            const data = await res.json();
+            const notif = document.getElementById('notifAkunUser');
+            if (!data.ok) {
+                notif.className = 'bg-red-50 border border-red-300 text-red-700 px-4 py-3 rounded-xl text-sm font-semibold';
+                notif.textContent = data.message;
+                notif.classList.remove('hidden');
+                return;
+            }
+            notif.className = 'bg-emerald-50 border border-emerald-300 text-emerald-800 px-4 py-3 rounded-xl text-sm font-semibold';
+            notif.textContent = `Akun User berhasil dibuat (ID: ${data.idUser}). User sudah bisa login menggunakan username & password tersebut.`;
+            notif.classList.remove('hidden');
+            e.target.reset();
+            await muatData();
+        }
+
+        async function hapusAkunUser(idUser) {
+            if (!confirm('Hapus akun user ini?')) return;
+            await fetch('/api/akun-user', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body: new URLSearchParams({ aksi: 'hapus', idUser })
+            });
+            await muatData();
+        }
+
+        async function tambahDatasetRecord(e) {
+            e.preventDefault();
+            const body = new URLSearchParams({
+                aksi: 'tambah',
+                gulaDarah: document.getElementById('dsGula').value,
+                tekananDarah: document.getElementById('dsTd').value,
+                imt: document.getElementById('dsImt').value,
+                umur: document.getElementById('dsUmur').value,
+                kelas: document.getElementById('dsKelas').value
+            });
+            await fetch('/api/dataset', { method: 'POST', headers: { 'X-Auth-Token': authToken }, body });
+            e.target.reset();
+            await muatData();
+        }
+
+        async function hapusDatasetRecord(index) {
+            await fetch('/api/dataset', {
+                method: 'POST',
+                headers: { 'X-Auth-Token': authToken },
+                body: new URLSearchParams({ aksi: 'hapus', index })
+            });
+            await muatData();
+        }
+    </script>
+</body>
+</html>
