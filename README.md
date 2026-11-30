@@ -15,3 +15,4 @@ Aplikasi web prediksi risiko penyakit diabetes berbasis algoritma K-Nearest Neig
 4. Buka browser dan akses `http://localhost:8080`
    - **Admin:** username `admin` | password `admin123`
    - **User/Pasien:** username `user` | password `user123`
+- Status: Modul Admin & Laporan selesai
